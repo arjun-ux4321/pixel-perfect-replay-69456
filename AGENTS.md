@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Screenplay generation runs in the `/api/generate` server route (`src/lib/generate.server.ts`) and streams NDJSON events; it is a server route, not a server function, because long generations must stream to stay alive.
+- `src/lib/film.ts` is the single source for film options, the Zod request schema (shared by browser and server) and the strict screenplay output schema — keep schema fields required, using nullable instead of optional.
+- The current screenplay lives in browser localStorage (`src/lib/screenplay-store.ts`); there is no backend database, so add Lovable Cloud before introducing accounts or saved libraries.
+- PDF export (`src/lib/pdf.ts`) uses jsPDF text for Latin-only content and canvas-rendered pages otherwise, because jsPDF's standard fonts cannot shape Indic or CJK scripts.
