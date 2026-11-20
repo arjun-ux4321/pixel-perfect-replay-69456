@@ -13,6 +13,7 @@ import {
   DURATIONS,
   GENRES,
   LANGUAGES,
+  MOODS,
   TOPIC_MAX,
   filmRequestSchema,
   type Duration,
@@ -24,12 +25,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/create")({
   head: () => ({
     meta: [
-      { title: "Create Your Film – Topic2Film" },
+      { title: "Create Your Film – AI Short-Film" },
       {
         name: "description",
-        content: "Enter a topic, choose a genre, duration and language, and let AI write your short-film screenplay.",
+        content: "Enter a topic, choose a genre, mood, duration and language, and let AI write your short-film screenplay.",
       },
-      { property: "og:title", content: "Create Your Film – Topic2Film" },
+      { property: "og:title", content: "Create Your Film – AI Short-Film" },
       { property: "og:description", content: "Pick a topic, genre, length and language — AI writes the screenplay." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -52,13 +53,13 @@ const DURATION_HINTS: Record<Duration, string> = {
   10: "Festival short",
 };
 
-type FormState = { topic: string; genre: string; duration: Duration; language: string };
+type FormState = { topic: string; genre: string; duration: Duration; language: string; mood: string };
 type Errors = Partial<Record<keyof FormState, string>>;
 
 function CreatePage() {
   const navigate = useNavigate();
   const { generate, cancel, isGenerating, progress, error } = useScreenplayGenerator();
-  const [form, setForm] = useState<FormState>({ topic: "", genre: "", duration: 3, language: "English" });
+  const [form, setForm] = useState<FormState>({ topic: "", genre: "", duration: 3, language: "English", mood: "" });
   const [errors, setErrors] = useState<Errors>({});
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -135,7 +136,7 @@ function CreatePage() {
             </div>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="genre" className="text-sm font-semibold uppercase tracking-wider">
                 Genre
@@ -153,6 +154,24 @@ function CreatePage() {
                 </SelectContent>
               </Select>
               {errors.genre && <p className="text-xs text-destructive">{errors.genre}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mood" className="text-sm font-semibold uppercase tracking-wider">
+                Mood
+              </Label>
+              <Select value={form.mood} onValueChange={(v) => update("mood", v)}>
+                <SelectTrigger id="mood" aria-invalid={!!errors.mood} className="h-11 bg-background/60">
+                  <SelectValue placeholder="Choose a mood" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MOODS.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.mood && <p className="text-xs text-destructive">{errors.mood}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="language" className="text-sm font-semibold uppercase tracking-wider">
@@ -218,7 +237,7 @@ function CreatePage() {
           )}
 
           <Button type="submit" variant="hero" size="xl" className="w-full" disabled={isGenerating}>
-            <Sparkles /> {error ? "Try again" : "Generate Script"}
+            <Sparkles /> {error ? "Try again" : "Generate Screenplay"}
           </Button>
         </form>
       </div>

@@ -15,7 +15,7 @@ const initialProgress: GenerationProgress = { phase: "connecting", chars: 0, tit
 
 function readProgress(text: string): Pick<GenerationProgress, "title" | "scenes"> {
   const title = text.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? null;
-  const scenes = (text.match(/"heading"\s*:/g) ?? []).length;
+  const scenes = (text.match(/"location"\s*:/g) ?? []).length;
   return { title: title ? title.replace(/\\"/g, '"') : null, scenes };
 }
 

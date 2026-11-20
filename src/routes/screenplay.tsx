@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertCircle, Check, Clapperboard, Download, Loader2, Pencil, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, Clapperboard, Copy, Download, Loader2, Pencil, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -19,18 +19,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useScreenplayGenerator } from "@/hooks/use-screenplay-generator";
-import type { Screenplay } from "@/lib/film";
+import { screenplayToText, type Screenplay } from "@/lib/film";
 import { loadFilm, saveFilm, type StoredFilm } from "@/lib/screenplay-store";
 
 export const Route = createFileRoute("/screenplay")({
   head: () => ({
     meta: [
-      { title: "Your Screenplay – Topic2Film" },
+      { title: "Your Screenplay – AI Short-Film" },
       {
         name: "description",
         content: "Read, edit, regenerate and download your AI-written short-film screenplay as a PDF.",
       },
-      { property: "og:title", content: "Your Screenplay – Topic2Film" },
+      { property: "og:title", content: "Your Screenplay – AI Short-Film" },
       { property: "og:description", content: "Edit, regenerate and download your short-film screenplay." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -68,6 +68,16 @@ function ScreenplayPage() {
       setEditing(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
       toast.success("Fresh screenplay ready", { description: screenplay.title });
+    }
+  }
+
+  async function copy() {
+    if (!film) return;
+    try {
+      await navigator.clipboard.writeText(screenplayToText(film.screenplay, film.input));
+      toast.success("Screenplay copied to clipboard");
+    } catch {
+      toast.error("Couldn't copy", { description: "Your browser blocked clipboard access." });
     }
   }
 
@@ -135,17 +145,20 @@ function ScreenplayPage() {
             >
               {editing ? <Check /> : <Pencil />} {editing ? "Done editing" : "Edit"}
             </Button>
+            <Button variant="reel" size="sm" onClick={copy} title="Copy screenplay">
+              <Copy /> <span className="sr-only sm:not-sr-only">Copy</span>
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="reel" size="sm" disabled={isGenerating}>
-                  <RefreshCw /> Regenerate
+                <Button variant="reel" size="sm" disabled={isGenerating} title="Regenerate screenplay">
+                  <RefreshCw /> <span className="sr-only sm:not-sr-only">Regenerate</span>
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Write a new version?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    A fresh screenplay will be written for the same topic, genre, duration and language. It
+                    A fresh screenplay will be written for the same topic, genre, mood, duration and language. It
                     replaces the current one, including your edits.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -173,7 +186,7 @@ function ScreenplayPage() {
                 <dt className="text-xs uppercase tracking-wider text-muted-foreground">Topic</dt>
                 <dd className="mt-0.5">{input.topic}</dd>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <dt className="text-xs uppercase tracking-wider text-muted-foreground">Genre</dt>
                   <dd className="mt-0.5 font-medium">{input.genre}</dd>
@@ -185,6 +198,10 @@ function ScreenplayPage() {
                 <div>
                   <dt className="text-xs uppercase tracking-wider text-muted-foreground">Language</dt>
                   <dd className="mt-0.5 font-medium">{input.language}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-muted-foreground">Mood</dt>
+                  <dd className="mt-0.5 font-medium">{input.mood}</dd>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">

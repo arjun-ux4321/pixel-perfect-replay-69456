@@ -13,6 +13,9 @@ import {
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1";
 const MODEL = "openai/gpt-6-astra";
 
+const NOT_CONFIGURED =
+  "The AI service isn't configured yet. Add a LOVABLE_API_KEY secret to the server (in Lovable it is managed under Cloud → Secrets; on other hosts set it as a server environment variable), then try again.";
+
 /** NDJSON events sent to the browser. */
 export type GenerateEvent =
   | { type: "thinking" }
@@ -51,7 +54,7 @@ function describeError(error: unknown): { status: number; message: string } {
       return { status, message: "The AI is busy right now. Please wait a moment and try again." };
     if (status === 403)
       return { status, message: upstream ?? "AI access was denied for this request." };
-    if (status === 401) return { status: 500, message: "The AI service is not configured correctly." };
+    if (status === 401) return { status: 503, message: NOT_CONFIGURED };
     if (status >= 500)
       return { status: 502, message: "The AI service had a temporary problem. Please try again shortly." };
     return { status, message: upstream ?? "The AI could not process this request." };
@@ -68,7 +71,7 @@ function describeError(error: unknown): { status: number; message: string } {
 
 export async function handleGenerate(request: Request): Promise<Response> {
   const apiKey = process.env['LOVABLE_API_KEY'];
-  if (!apiKey) return jsonError("The AI service is not configured on the server.", 500);
+  if (!apiKey) return jsonError(NOT_CONFIGURED, 503);
 
   let body: unknown;
   try {

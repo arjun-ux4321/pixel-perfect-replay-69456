@@ -1,4 +1,4 @@
-import type { FilmRequest, Screenplay } from "./film";
+import { sceneHeading, type FilmRequest, type Screenplay } from "./film";
 
 /** Screenplay PDF export. Latin text uses real PDF text; other scripts render via canvas so every language shapes correctly. */
 
@@ -40,19 +40,19 @@ function buildBlocks(sp: Screenplay, input: FilmRequest): Block[] {
   const blocks: Block[] = [
     { text: sp.title, font: { size: 26, bold: true }, ...full, align: "center", upper: true, before: 120, after: 14 },
   ];
-  if (sp.tagline.trim())
-    blocks.push({ text: sp.tagline, font: { size: BASE, italic: true }, ...full, align: "center", after: 18 });
+  if (sp.logline.trim())
+    blocks.push({ text: sp.logline, font: { size: BASE, italic: true }, ...full, align: "center", after: 18 });
   blocks.push({
-    text: `${input.genre}  ·  ${input.duration} minute${input.duration === 1 ? "" : "s"}  ·  ${input.language}`,
+    text: `${input.genre}  ·  ${input.mood}  ·  ${input.duration} minute${input.duration === 1 ? "" : "s"}  ·  ${input.language}`,
     font: { size: 10 },
     ...full,
     align: "center",
     after: 8,
   });
-  blocks.push({ text: "Written with Topic2Film", font: { size: 10, italic: true }, ...full, align: "center", after: 40 });
+  blocks.push({ text: "Written with AI Short-Film", font: { size: 10, italic: true }, ...full, align: "center", after: 40 });
 
-  blocks.push({ text: "STORYLINE", font: { size: BASE, bold: true }, ...full, before: 12, after: 8, keepWithNext: 2 });
-  blocks.push({ text: sp.storyline, font: { size: BASE }, ...full, after: 12 });
+  blocks.push({ text: "SYNOPSIS", font: { size: BASE, bold: true }, ...full, before: 12, after: 8, keepWithNext: 2 });
+  blocks.push({ text: sp.synopsis, font: { size: BASE }, ...full, after: 12 });
 
   if (sp.characters.length) {
     blocks.push({ text: "CHARACTERS", font: { size: BASE, bold: true }, ...full, before: 12, after: 8, keepWithNext: 2 });
@@ -72,7 +72,7 @@ function buildBlocks(sp: Screenplay, input: FilmRequest): Block[] {
 
   sp.scenes.forEach((scene, i) => {
     blocks.push({
-      text: `${i + 1}. ${scene.heading}`,
+      text: `${i + 1}. ${sceneHeading(scene)}`,
       font: { size: BASE, bold: true },
       ...full,
       upper: true,
@@ -80,20 +80,27 @@ function buildBlocks(sp: Screenplay, input: FilmRequest): Block[] {
       after: 8,
       keepWithNext: 2,
     });
-    if (scene.description.trim()) blocks.push({ text: scene.description, font: { size: BASE }, ...full, after: 10 });
-    for (const d of scene.dialogues) {
-      blocks.push({ text: d.character, font: { size: BASE }, x: 150, width: TEXT_W - 150, upper: true, before: 4, keepWithNext: 1 });
-      if (d.parenthetical?.trim()) {
-        const p = d.parenthetical.trim().replace(/^\(|\)$/g, "");
-        blocks.push({ text: `(${p})`, font: { size: BASE, italic: true }, x: 110, width: 170, keepWithNext: 1 });
+    if (scene.visual.trim()) blocks.push({ text: scene.visual, font: { size: BASE }, ...full, after: 10 });
+    for (const b of scene.beats) {
+      if (b.kind === "dialogue") {
+        blocks.push({ text: b.character ?? "", font: { size: BASE }, x: 150, width: TEXT_W - 150, upper: true, before: 4, keepWithNext: 1 });
+        if (b.parenthetical?.trim()) {
+          const p = b.parenthetical.trim().replace(/^\(|\)$/g, "");
+          blocks.push({ text: `(${p})`, font: { size: BASE, italic: true }, x: 110, width: 170, keepWithNext: 1 });
+        }
+        blocks.push({ text: b.text, font: { size: BASE }, x: 72, width: 250, after: 8 });
+      } else if (b.kind === "camera") {
+        blocks.push({ text: b.text, font: { size: BASE, bold: true }, ...full, upper: true, before: 2, after: 8 });
+      } else {
+        blocks.push({ text: b.text, font: { size: BASE }, ...full, after: 8 });
       }
-      blocks.push({ text: d.line, font: { size: BASE }, x: 72, width: 250, after: 8 });
     }
+    if (scene.transition.trim())
+      blocks.push({ text: scene.transition, font: { size: BASE, bold: true }, ...full, align: "right", upper: true, before: 4, after: 6 });
   });
 
   blocks.push({ text: "ENDING", font: { size: BASE, bold: true }, ...full, before: 20, after: 8, keepWithNext: 2 });
-  blocks.push({ text: sp.ending, font: { size: BASE }, ...full, after: 18 });
-  blocks.push({ text: "FADE OUT.", font: { size: BASE, bold: true }, ...full, align: "right", after: 24 });
+  blocks.push({ text: sp.ending, font: { size: BASE }, ...full, after: 24 });
   blocks.push({ text: "THE END", font: { size: BASE, bold: true }, ...full, align: "center" });
   return blocks;
 }
@@ -208,7 +215,7 @@ export async function downloadScreenplayPdf(sp: Screenplay, input: FilmRequest) 
 
   if (latinOnly) {
     const doc = new jsPDF({ unit: "pt", format: "a4" });
-    doc.setProperties({ title: sp.title, creator: "Topic2Film" });
+    doc.setProperties({ title: sp.title, creator: "AI Short-Film" });
     const surface: Surface = {
       width: PAGE_W,
       height: PAGE_H,
@@ -268,7 +275,7 @@ export async function downloadScreenplayPdf(sp: Screenplay, input: FilmRequest) 
   layout(surface, blocks);
 
   const doc = new jsPDF({ unit: "pt", format: "a4" });
-  doc.setProperties({ title: sp.title, creator: "Topic2Film" });
+  doc.setProperties({ title: sp.title, creator: "AI Short-Film" });
   pages.forEach((canvas, i) => {
     if (i > 0) doc.addPage();
     doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, PAGE_W, PAGE_H);

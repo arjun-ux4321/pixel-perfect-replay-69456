@@ -34,7 +34,7 @@ export function GeneratingOverlay({
         ? "Developing your story…"
         : progress.scenes > 0
           ? `Writing scene ${progress.scenes}…`
-          : "Writing characters & storyline…";
+          : "Writing characters & synopsis…";
 
   return (
     <div

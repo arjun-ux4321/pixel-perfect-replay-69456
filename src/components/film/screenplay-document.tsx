@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { Character, Dialogue, FilmRequest, Scene, Screenplay } from "@/lib/film";
+import type { Beat, BeatKind, Character, FilmRequest, Scene, Screenplay } from "@/lib/film";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -51,15 +51,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-function IconAction({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -78,10 +70,96 @@ function AddButton({ onClick, children }: { onClick: () => void; children: React
     <button
       type="button"
       onClick={onClick}
-      className="mt-3 inline-flex items-center gap-1.5 rounded border border-dashed border-paper-muted/60 px-3 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-paper-muted transition-colors hover:border-primary hover:text-paper-foreground [&_svg]:size-3.5"
+      className="inline-flex items-center gap-1.5 rounded border border-dashed border-paper-muted/60 px-3 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-paper-muted transition-colors hover:border-primary hover:text-paper-foreground [&_svg]:size-3.5"
     >
       <Plus /> {children}
     </button>
+  );
+}
+
+const KIND_LABEL: Record<BeatKind, string> = { action: "Action", dialogue: "Dialogue", camera: "Camera" };
+
+function BeatView({ beat }: { beat: Beat }) {
+  if (beat.kind === "dialogue") {
+    return (
+      <div className="mx-auto max-w-md">
+        <p className="text-center uppercase">{beat.character}</p>
+        {beat.parenthetical?.trim() && (
+          <p className="text-center italic text-paper-muted">
+            ({beat.parenthetical.trim().replace(/^\(|\)$/g, "")})
+          </p>
+        )}
+        <p className="whitespace-pre-line text-center sm:text-left">{beat.text}</p>
+      </div>
+    );
+  }
+  if (beat.kind === "camera") {
+    return <p className="font-bold uppercase tracking-wide text-paper-muted">{beat.text}</p>;
+  }
+  return <p className="whitespace-pre-line">{beat.text}</p>;
+}
+
+function BeatEditor({
+  beat,
+  label,
+  onChange,
+  onRemove,
+}: {
+  beat: Beat;
+  label: string;
+  onChange: (patch: Partial<Beat>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="rounded border border-paper-line/80 p-2">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <select
+          aria-label={`${label} type`}
+          value={beat.kind}
+          onChange={(e) => onChange({ kind: e.target.value as BeatKind })}
+          className="paper-field w-auto font-sans text-xs font-semibold uppercase tracking-wider"
+        >
+          {(Object.keys(KIND_LABEL) as BeatKind[]).map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </select>
+        <IconAction label={`Remove ${label}`} onClick={onRemove}>
+          <Trash2 />
+        </IconAction>
+      </div>
+      {beat.kind === "dialogue" && (
+        <div className="mb-1.5 grid gap-1.5 sm:grid-cols-2">
+          <Editable
+            label={`${label} character`}
+            value={beat.character ?? ""}
+            editing
+            multiline={false}
+            onChange={(v) => onChange({ character: v })}
+            className="uppercase"
+            placeholder="CHARACTER"
+          />
+          <Editable
+            label={`${label} direction`}
+            value={beat.parenthetical ?? ""}
+            editing
+            multiline={false}
+            onChange={(v) => onChange({ parenthetical: v.trim() ? v : null })}
+            className="italic"
+            placeholder="(acting cue — optional)"
+          />
+        </div>
+      )}
+      <Editable
+        label={`${label} text`}
+        value={beat.text}
+        editing
+        onChange={(v) => onChange({ text: v })}
+        className={cn(beat.kind === "camera" && "font-bold uppercase")}
+        placeholder={beat.kind === "dialogue" ? "Dialogue" : beat.kind === "camera" ? "CLOSE-UP ON…" : "What happens"}
+      />
+    </div>
   );
 }
 
@@ -94,14 +172,19 @@ export function ScreenplayDocument({ screenplay: sp, input, editing, onChange }:
   const setScene = (i: number, patch: Partial<Scene>) =>
     set("scenes", sp.scenes.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
-  const setDialogue = (si: number, di: number, patch: Partial<Dialogue>) =>
+  const setBeat = (si: number, bi: number, patch: Partial<Beat>) =>
+    setScene(si, { beats: (sp.scenes[si]?.beats ?? []).map((b, j) => (j === bi ? { ...b, ...patch } : b)) });
+
+  const addBeat = (si: number, kind: BeatKind) =>
     setScene(si, {
-      dialogues: (sp.scenes[si]?.dialogues ?? []).map((d, j) => (j === di ? { ...d, ...patch } : d)),
+      beats: [
+        ...(sp.scenes[si]?.beats ?? []),
+        { kind, character: kind === "dialogue" ? (sp.characters[0]?.name ?? "") : null, parenthetical: null, text: "" },
+      ],
     });
 
   return (
     <article className="paper-page mx-auto w-full max-w-[52rem] rounded-sm px-6 py-12 font-script text-[15px] leading-relaxed sm:px-14 sm:py-16 md:text-base">
-      {/* Title page */}
       <header className="text-center">
         <Editable
           label="Film title"
@@ -112,21 +195,23 @@ export function ScreenplayDocument({ screenplay: sp, input, editing, onChange }:
           className="font-script text-3xl font-bold uppercase leading-tight tracking-wide sm:text-4xl"
           placeholder="Untitled film"
         />
-        <Editable
-          label="Tagline"
-          value={sp.tagline}
-          editing={editing}
-          onChange={(v) => set("tagline", v)}
-          className="mt-3 italic text-paper-muted"
-          placeholder="A one-line tagline"
-        />
         <p className="mt-5 font-sans text-xs font-semibold uppercase tracking-[0.25em] text-paper-muted">
-          {input.genre} · {input.duration} min · {input.language}
+          {input.genre} · {input.mood} · {input.duration} min · {input.language}
         </p>
       </header>
 
-      <SectionTitle>Storyline</SectionTitle>
-      <Editable label="Storyline" value={sp.storyline} editing={editing} onChange={(v) => set("storyline", v)} />
+      <SectionTitle>Logline</SectionTitle>
+      <Editable
+        label="Logline"
+        value={sp.logline}
+        editing={editing}
+        onChange={(v) => set("logline", v)}
+        className="italic"
+        placeholder="One-sentence logline"
+      />
+
+      <SectionTitle>Synopsis</SectionTitle>
+      <Editable label="Synopsis" value={sp.synopsis} editing={editing} onChange={(v) => set("synopsis", v)} />
 
       <SectionTitle>Characters</SectionTitle>
       <ul className="space-y-4">
@@ -175,11 +260,11 @@ export function ScreenplayDocument({ screenplay: sp, input, editing, onChange }:
         ))}
       </ul>
       {editing && (
-        <AddButton
-          onClick={() => set("characters", [...sp.characters, { name: "", role: "", description: "" }])}
-        >
-          Add character
-        </AddButton>
+        <div className="mt-3">
+          <AddButton onClick={() => set("characters", [...sp.characters, { name: "", role: "", description: "" }])}>
+            Add character
+          </AddButton>
+        </div>
       )}
 
       <p className="mt-12 font-bold">FADE IN:</p>
@@ -188,118 +273,96 @@ export function ScreenplayDocument({ screenplay: sp, input, editing, onChange }:
         <section key={si} className="mt-8" aria-label={`Scene ${si + 1}`}>
           <div className="flex items-start gap-2">
             <span className="pt-0.5 font-bold">{si + 1}.</span>
-            <Editable
-              label={`Scene ${si + 1} heading`}
-              value={scene.heading}
-              editing={editing}
-              multiline={false}
-              onChange={(v) => setScene(si, { heading: v })}
-              className="flex-1 font-bold uppercase"
-              placeholder="INT. LOCATION - DAY"
-            />
+            {editing ? (
+              <div className="grid flex-1 gap-1.5 sm:grid-cols-[1fr_12rem]">
+                <Editable
+                  label={`Scene ${si + 1} location`}
+                  value={scene.location}
+                  editing
+                  multiline={false}
+                  onChange={(v) => setScene(si, { location: v })}
+                  className="font-bold uppercase"
+                  placeholder="INT. LOCATION"
+                />
+                <Editable
+                  label={`Scene ${si + 1} time`}
+                  value={scene.time}
+                  editing
+                  multiline={false}
+                  onChange={(v) => setScene(si, { time: v })}
+                  className="font-bold uppercase"
+                  placeholder="DAY"
+                />
+              </div>
+            ) : (
+              <p className="flex-1 font-bold uppercase">
+                {scene.location}
+                {scene.time.trim() && ` - ${scene.time}`}
+              </p>
+            )}
             {editing && (
-              <IconAction
-                label={`Remove scene ${si + 1}`}
-                onClick={() => set("scenes", sp.scenes.filter((_, j) => j !== si))}
-              >
+              <IconAction label={`Remove scene ${si + 1}`} onClick={() => set("scenes", sp.scenes.filter((_, j) => j !== si))}>
                 <Trash2 />
               </IconAction>
             )}
           </div>
           <Editable
-            label={`Scene ${si + 1} description`}
-            value={scene.description}
+            label={`Scene ${si + 1} visual description`}
+            value={scene.visual}
             editing={editing}
-            onChange={(v) => setScene(si, { description: v })}
+            onChange={(v) => setScene(si, { visual: v })}
             className="mt-3"
-            placeholder="What happens in this scene"
+            placeholder="What the audience sees and hears"
           />
 
           <div className="mt-4 space-y-4">
-            {scene.dialogues.map((d, di) => (
-              <div key={di} className="relative mx-auto max-w-md">
-                <Editable
-                  label={`Scene ${si + 1} line ${di + 1} character`}
-                  value={d.character}
-                  editing={editing}
-                  multiline={false}
-                  onChange={(v) => setDialogue(si, di, { character: v })}
-                  className="text-center uppercase"
-                  placeholder="CHARACTER"
+            {scene.beats.map((beat, bi) =>
+              editing ? (
+                <BeatEditor
+                  key={bi}
+                  beat={beat}
+                  label={`scene ${si + 1} beat ${bi + 1}`}
+                  onChange={(patch) => setBeat(si, bi, patch)}
+                  onRemove={() => setScene(si, { beats: scene.beats.filter((_, j) => j !== bi) })}
                 />
-                {(editing || d.parenthetical) && (
-                  <Editable
-                    label={`Scene ${si + 1} line ${di + 1} direction`}
-                    value={editing ? (d.parenthetical ?? "") : `(${(d.parenthetical ?? "").replace(/^\(|\)$/g, "")})`}
-                    editing={editing}
-                    multiline={false}
-                    onChange={(v) => setDialogue(si, di, { parenthetical: v.trim() ? v : null })}
-                    className="mt-0.5 text-center italic text-paper-muted"
-                    placeholder="(acting direction — optional)"
-                  />
-                )}
-                <Editable
-                  label={`Scene ${si + 1} line ${di + 1} dialogue`}
-                  value={d.line}
-                  editing={editing}
-                  onChange={(v) => setDialogue(si, di, { line: v })}
-                  className="mt-0.5 text-center sm:text-left"
-                  placeholder="Dialogue"
-                />
-                {editing && (
-                  <div className="absolute -right-9 top-0 hidden sm:block">
-                    <IconAction
-                      label={`Remove line ${di + 1} in scene ${si + 1}`}
-                      onClick={() =>
-                        setScene(si, { dialogues: scene.dialogues.filter((_, j) => j !== di) })
-                      }
-                    >
-                      <Trash2 />
-                    </IconAction>
-                  </div>
-                )}
-                {editing && (
-                  <button
-                    type="button"
-                    className="mt-1 font-sans text-xs text-paper-muted underline sm:hidden"
-                    onClick={() => setScene(si, { dialogues: scene.dialogues.filter((_, j) => j !== di) })}
-                  >
-                    Remove line
-                  </button>
-                )}
-              </div>
-            ))}
+              ) : (
+                <BeatView key={bi} beat={beat} />
+              ),
+            )}
           </div>
           {editing && (
-            <div className="text-center">
-              <AddButton
-                onClick={() =>
-                  setScene(si, {
-                    dialogues: [
-                      ...scene.dialogues,
-                      { character: sp.characters[0]?.name ?? "", parenthetical: null, line: "" },
-                    ],
-                  })
-                }
-              >
-                Add dialogue line
-              </AddButton>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <AddButton onClick={() => addBeat(si, "action")}>Action</AddButton>
+              <AddButton onClick={() => addBeat(si, "dialogue")}>Dialogue</AddButton>
+              <AddButton onClick={() => addBeat(si, "camera")}>Camera</AddButton>
             </div>
           )}
+          <Editable
+            label={`Scene ${si + 1} transition`}
+            value={scene.transition}
+            editing={editing}
+            multiline={false}
+            onChange={(v) => setScene(si, { transition: v })}
+            className={cn("mt-4 text-right font-bold uppercase", editing && "ml-auto max-w-[14rem]")}
+            placeholder="CUT TO:"
+          />
         </section>
       ))}
       {editing && (
-        <AddButton
-          onClick={() => set("scenes", [...sp.scenes, { heading: "", description: "", dialogues: [] }])}
-        >
-          Add scene
-        </AddButton>
+        <div className="mt-6">
+          <AddButton
+            onClick={() =>
+              set("scenes", [...sp.scenes, { location: "", time: "", visual: "", beats: [], transition: "CUT TO:" }])
+            }
+          >
+            Add scene
+          </AddButton>
+        </div>
       )}
 
       <SectionTitle>Ending</SectionTitle>
       <Editable label="Ending" value={sp.ending} editing={editing} onChange={(v) => set("ending", v)} />
-      <p className="mt-10 text-right font-bold">FADE OUT.</p>
-      <p className="mt-6 text-center font-bold tracking-[0.3em]">THE END</p>
+      <p className="mt-10 text-center font-bold tracking-[0.3em]">THE END</p>
     </article>
   );
 }

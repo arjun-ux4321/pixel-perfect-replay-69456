@@ -19,15 +19,15 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-display text-2xl font-extrabold uppercase tracking-wide", className)}>
-      Topic<span className="text-primary">2</span>Film
+    <span className={cn("whitespace-nowrap font-display text-xl font-extrabold uppercase tracking-wide sm:text-2xl", className)}>
+      <span className="text-primary">AI</span> Short-Film
     </span>
   );
 }
 
 export function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="Topic2Film home">
+    <Link to="/" className="flex items-center gap-2.5" aria-label="AI Short-Film home">
       <LogoMark />
       <Wordmark />
     </Link>

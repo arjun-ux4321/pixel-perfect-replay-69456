@@ -82,14 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Topic2Film – AI Short Film Screenplay Generator" },
+      { title: "AI Short-Film – AI Short Film Screenplay Generator" },
       {
         name: "description",
         content: "Turn any topic into a complete short-film screenplay with AI: characters, scenes, dialogue and ending.",
       },
-      { name: "author", content: "Topic2Film" },
+      { name: "author", content: "AI Short-Film" },
       { name: "theme-color", content: "#17120e" },
-      { property: "og:title", content: "Topic2Film – AI Short Film Screenplay Generator" },
+      { property: "og:title", content: "AI Short-Film – AI Short Film Screenplay Generator" },
       {
         property: "og:description",
         content: "Turn any topic into a complete short-film screenplay with AI.",

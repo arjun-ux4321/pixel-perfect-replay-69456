@@ -1,16 +1,17 @@
-# Topic2Film – AI-Based Short Film Generation System
+# AI Short-Film – AI-Powered Short-Film Production Assistant
 
-Topic2Film helps students, beginner filmmakers and content creators turn a single topic into a
-complete short-film screenplay: title, tagline, storyline, characters, scene-by-scene breakdown,
-dialogue and ending. Screenplays can be edited in place, regenerated and downloaded as a PDF.
+AI Short-Film helps students, beginner filmmakers and content creators turn a single topic into a
+complete short-film screenplay: title, logline, synopsis, characters, scenes with location and time,
+visual descriptions, character actions, dialogue, camera directions, transitions and ending.
+Screenplays can be edited in place, copied, regenerated and downloaded as a PDF.
 
 ## Features
 
 - **Home** (`/`) – introduction and "Create Your Film" call to action.
 - **Create** (`/create`) – topic, genre (Drama, Comedy, Thriller, Horror, Romance, Sci-Fi),
-  duration (1, 3, 5, 10 minutes) and language, with input validation.
+  mood, duration (1, 3, 5, 10 minutes) and language, with input validation.
 - **Screenplay** (`/screenplay`) – formatted screenplay page, inline editing (add/remove
-  characters, scenes and dialogue lines), Regenerate, and Download PDF. The current screenplay is
+  characters, scenes, actions, dialogue and camera beats), Copy, Regenerate, and Download PDF. The current screenplay is
   saved in the browser (localStorage) so it survives reloads.
 - **AI generation** – `POST /api/generate` validates the request with Zod, calls the Lovable AI
   Gateway server-side and streams progress back as NDJSON, ending with a schema-validated screenplay.
@@ -25,6 +26,8 @@ Vercel AI SDK (`ai`, `@ai-sdk/openai`) · Zod · jsPDF.
 
 ## Security
 
+- If `LOVABLE_API_KEY` is missing, the app shows a message explaining how to add it instead of
+  generating anything.
 - The AI key (`LOVABLE_API_KEY`) is read only on the server inside the `/api/generate` handler
   (`src/lib/generate.server.ts`). It is never sent to, or bundled into, the browser.
 - All input is validated in the browser and again on the server (`src/lib/film.ts`).

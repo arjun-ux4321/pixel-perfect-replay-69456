@@ -20,13 +20,13 @@ import { GENRES } from "@/lib/film";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Topic2Film – Turn Any Topic Into a Short Film Screenplay" },
+      { title: "AI Short-Film – Turn Any Idea Into a Short Film Screenplay" },
       {
         name: "description",
         content:
-          "Topic2Film uses AI to write complete short-film screenplays — title, storyline, characters, scenes, dialogue and ending — for students and new filmmakers.",
+          "AI Short-Film uses AI to write complete short-film screenplays — title, logline, synopsis, characters, scenes, camera directions, dialogue and ending — for students and new filmmakers.",
       },
-      { property: "og:title", content: "Topic2Film – Turn Any Topic Into a Short Film Screenplay" },
+      { property: "og:title", content: "AI Short-Film – Turn Any Idea Into a Short Film Screenplay" },
       {
         property: "og:description",
         content: "AI-written short-film screenplays for students, beginner filmmakers and creators.",
@@ -45,12 +45,12 @@ const STEPS = [
 ];
 
 const DELIVERABLES = [
-  { icon: Film, label: "Film title & tagline" },
-  { icon: BookOpenText, label: "Short storyline" },
+  { icon: Film, label: "Title & logline" },
+  { icon: BookOpenText, label: "Story synopsis" },
   { icon: Users, label: "Character descriptions" },
-  { icon: Clapperboard, label: "Scene-by-scene breakdown" },
-  { icon: MessagesSquare, label: "Dialogue" },
-  { icon: Flag, label: "Ending" },
+  { icon: Clapperboard, label: "Scenes with location & time" },
+  { icon: MessagesSquare, label: "Dialogue & camera directions" },
+  { icon: Flag, label: "Transitions & ending" },
 ];
 
 function HomePage() {
@@ -73,8 +73,8 @@ function HomePage() {
                 AI short film generation system
               </span>
             </div>
-            <h1 className="mt-6 font-display text-7xl font-black uppercase leading-[0.85] tracking-tight sm:text-8xl md:text-[9rem]">
-              Topic<span className="text-marquee">2</span>Film
+            <h1 className="mt-6 font-display text-7xl font-black uppercase leading-[0.85] tracking-tight sm:text-8xl md:text-[8rem]">
+              <span className="text-marquee">AI</span> Short-Film
             </h1>
             <p className="mt-6 max-w-xl text-lg text-foreground/85 sm:text-xl">
               Turn a single topic into a complete short-film screenplay — characters, scenes,
